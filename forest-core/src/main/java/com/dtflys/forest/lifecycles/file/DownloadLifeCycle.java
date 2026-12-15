@@ -33,6 +33,32 @@ public class DownloadLifeCycle implements MethodAnnotationLifeCycle<DownloadFile
 
     public final static String ATTACHMENT_NAME_FILE = "__file";
 
+    /**
+     * Resolve the file to write inside the download directory, rejecting any
+     * filename (for example a server-supplied Content-Disposition value such
+     * as "../../../pwned.txt" or an absolute path) that would escape it.
+     */
+    public static File resolveDownloadFile(File dir, String filename) {
+        if (StringUtils.isBlank(filename)) {
+            throw new ForestRuntimeException("Download filename is blank");
+        }
+        if (new File(filename).isAbsolute()) {
+            throw new ForestRuntimeException(
+                    "Download filename '" + filename + "' escapes the download directory '" + dir.getPath() + "'");
+        }
+        try {
+            final File canonicalDir = dir.getCanonicalFile();
+            final File file = new File(canonicalDir, filename).getCanonicalFile();
+            if (!file.getPath().startsWith(canonicalDir.getPath() + File.separator)) {
+                throw new ForestRuntimeException(
+                        "Download filename '" + filename + "' escapes the download directory '" + dir.getPath() + "'");
+            }
+            return file;
+        } catch (IOException e) {
+            throw new ForestRuntimeException(e);
+        }
+    }
+
 
     @Override
     public void onMethodInitialized(ForestMethod method, DownloadFile annotation) {
@@ -106,8 +132,8 @@ public class DownloadLifeCycle implements MethodAnnotationLifeCycle<DownloadFile
         } catch (Exception e) {
             throw new ForestRuntimeException(e);
         }
-        final String path = dir.getAbsolutePath() + File.separator + filename;
-        final File file = new File(path);
+        final File file = resolveDownloadFile(dir, filename);
+        final String path = file.getPath();
         Object resultData = null;
         try {
             FileUtils.copyInputStreamToFile(in, file);
