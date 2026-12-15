@@ -323,7 +323,17 @@ public abstract class ForestResponse<T> extends ResultGetter implements Res<T> {
                         if (filename.length() > 1 && filename.startsWith("\"") && filename.endsWith("\"")) {
                             filename = filename.substring(1, filename.length() - 1);
                         }
-                        return filename;
+                        // The filename comes from the server: keep only the base name so a
+                        // value like "../../../etc/passwd" cannot escape the download directory.
+                        filename = filename.replace('\\', '/');
+                        final int separatorIndex = filename.lastIndexOf('/');
+                        if (separatorIndex >= 0) {
+                            filename = filename.substring(separatorIndex + 1);
+                        }
+                        filename = filename.trim();
+                        if (!filename.isEmpty() && !".".equals(filename) && !"..".equals(filename)) {
+                            return filename;
+                        }
                     }
                 }
             }
