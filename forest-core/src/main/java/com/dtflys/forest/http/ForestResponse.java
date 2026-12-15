@@ -318,17 +318,33 @@ public abstract class ForestResponse<T> extends ResultGetter implements Res<T> {
                      * need replace trim
                      */
                     final String disStr = StringUtils.trimBegin(disGroup[i]);
-                    if (disStr.startsWith("filename=")) {
-                        String filename = disStr.substring("filename=".length());
+                    if (disStr.length() >= 9 && disStr.regionMatches(true, 0, "filename=", 0, 9)) {
+                        String filename = disStr.substring("filename=".length()).trim();
                         if (filename.length() > 1 && filename.startsWith("\"") && filename.endsWith("\"")) {
                             filename = filename.substring(1, filename.length() - 1);
                         }
-                        return filename;
+                        return sanitizeDispositionFilename(filename);
                     }
                 }
             }
         }
         return request.getFilename();
+    }
+
+    /**
+     * Strip directory components and unsafe traversal tokens from an untrusted Content-Disposition filename.
+     */
+    private static String sanitizeDispositionFilename(String rawFilename) {
+        if (StringUtils.isBlank(rawFilename)) {
+            return "";
+        }
+        final String cleaned = rawFilename.replace("\0", "");
+        final int lastSeparator = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'));
+        final String baseName = lastSeparator >= 0 ? cleaned.substring(lastSeparator + 1) : cleaned;
+        if (".".equals(baseName) || "..".equals(baseName)) {
+            return "";
+        }
+        return baseName;
     }
 
     /**

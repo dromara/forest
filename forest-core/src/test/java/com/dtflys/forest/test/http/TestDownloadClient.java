@@ -2,6 +2,7 @@ package com.dtflys.forest.test.http;
 
 import com.dtflys.forest.Forest;
 import com.dtflys.forest.config.ForestConfiguration;
+import com.dtflys.forest.exceptions.ForestRuntimeException;
 import com.dtflys.forest.http.ForestResponse;
 import com.dtflys.forest.interceptor.ResponseResult;
 import com.dtflys.forest.test.ForestClientTest;
@@ -480,6 +481,44 @@ public class TestDownloadClient extends ForestClientTest {
         File targetFile = new File(dir + File.separator + "test-img-void.jpg");
         assertThat(targetFile).isNotNull();
         assertThat(targetFile.exists()).isTrue();
+    }
+
+    @Test
+    public void testDownloadFileContentDispositionPathTraversalIsContained() throws IOException {
+        server.enqueue(new MockResponse()
+                .addHeader("Content-Disposition", "attachment; filename=\"../../../poc-owned/pwned.txt\"")
+                .setBody("SAFE-CONTAINED-CONTENT"));
+        File baseDir = java.nio.file.Files.createTempDirectory("forest-download-safe").toFile();
+        File escapedFile = new File(baseDir.getParentFile(), "poc-owned/pwned.txt");
+        try {
+            ForestResponse<File> response = Forest.get("http://localhost:{}/download/traversal", server.getPort())
+                    .setDownloadFile(baseDir.getAbsolutePath(), "")
+                    .execute(new TypeReference<ForestResponse<File>>() {});
+            File saved = response.getResult();
+            assertThat(escapedFile.exists()).isFalse();
+            assertThat(saved).isNotNull().exists();
+            assertThat(saved.toPath().toAbsolutePath().normalize().startsWith(baseDir.toPath().toAbsolutePath().normalize())).isTrue();
+            assertThat(saved.getName()).isEqualTo("pwned.txt");
+        } finally {
+            org.apache.commons.io.FileUtils.deleteQuietly(escapedFile.getParentFile());
+            org.apache.commons.io.FileUtils.deleteQuietly(baseDir);
+        }
+    }
+
+    @Test(expected = ForestRuntimeException.class)
+    public void testDownloadFileExplicitTraversalRejected() throws IOException {
+        server.enqueue(new MockResponse().setBody("SHOULD-NOT-ESCAPE"));
+        File baseDir = java.nio.file.Files.createTempDirectory("forest-download-reject").toFile();
+        File escapedFile = new File(baseDir.getParentFile(), "escape.txt");
+        try {
+            Forest.get("http://localhost:{}/download/escape", server.getPort())
+                    .setDownloadFile(baseDir.getAbsolutePath(), "../escape.txt")
+                    .execute(new TypeReference<ForestResponse<File>>() {});
+        } finally {
+            assertThat(escapedFile.exists()).isFalse();
+            org.apache.commons.io.FileUtils.deleteQuietly(escapedFile);
+            org.apache.commons.io.FileUtils.deleteQuietly(baseDir);
+        }
     }
 
 }

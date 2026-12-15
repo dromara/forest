@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.nio.file.Path;
 
 /**
  * 文件下载生命周期
@@ -106,8 +107,8 @@ public class DownloadLifeCycle implements MethodAnnotationLifeCycle<DownloadFile
         } catch (Exception e) {
             throw new ForestRuntimeException(e);
         }
-        final String path = dir.getAbsolutePath() + File.separator + filename;
-        final File file = new File(path);
+        final File file = resolveSafeTargetFile(dir, filename);
+        final String path = file.getAbsolutePath();
         Object resultData = null;
         try {
             FileUtils.copyInputStreamToFile(in, file);
@@ -136,5 +137,19 @@ public class DownloadLifeCycle implements MethodAnnotationLifeCycle<DownloadFile
 
     }
 
+    /**
+     * Resolve the target download file and enforce that it stays strictly inside the target directory.
+     */
+    private static File resolveSafeTargetFile(File dir, String filename) {
+        if (StringUtils.isBlank(filename) || filename.indexOf('\0') >= 0) {
+            throw new ForestRuntimeException("Invalid download filename: '" + filename + "'");
+        }
+        final Path baseDir = dir.toPath().toAbsolutePath().normalize();
+        final Path targetPath = baseDir.resolve(filename).normalize();
+        if (!targetPath.startsWith(baseDir) || targetPath.equals(baseDir)) {
+            throw new ForestRuntimeException("Invalid download filename (path traversal detected): '" + filename + "'");
+        }
+        return targetPath.toFile();
+    }
 
 }
