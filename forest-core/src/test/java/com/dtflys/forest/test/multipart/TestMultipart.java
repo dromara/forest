@@ -4,6 +4,7 @@ import com.dtflys.forest.multipart.ByteArrayMultipart;
 import com.dtflys.forest.multipart.FileMultipart;
 import com.dtflys.forest.multipart.FilePathMultipart;
 import com.dtflys.forest.multipart.InputStreamMultipart;
+import com.dtflys.forest.utils.MultipartFileNameUtils;
 import junit.framework.TestCase;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
@@ -122,4 +123,16 @@ public class TestMultipart extends TestCase {
         assertEquals(text, resultText2);
     }
 
+    public void testMultipartFileNameUtils() {
+        assertFalse(MultipartFileNameUtils.hasNonAscii("report.txt"));
+        assertFalse(MultipartFileNameUtils.hasNonAscii(null));
+        assertTrue(MultipartFileNameUtils.hasNonAscii("\u5bb9\u5668\u76f4\u4f20.txt"));
+        assertEquals("form-data; name=\"files\"; filename=\"____.txt\"; "
+                        + "filename*=UTF-8''%E5%AE%B9%E5%99%A8%E7%9B%B4%E4%BC%A0.txt",
+                MultipartFileNameUtils.contentDisposition("files", "\u5bb9\u5668\u76f4\u4f20.txt"));
+        // spaces are %20, not +, and quotes cannot break out of the header
+        assertEquals("form-data; name=\"files\"; filename=\"a b__.txt\"; "
+                        + "filename*=UTF-8''a%20b%22%C3%BC.txt",
+                MultipartFileNameUtils.contentDisposition("files", "a b\"\u00fc.txt"));
+    }
 }

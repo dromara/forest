@@ -11,6 +11,7 @@ import com.dtflys.forest.http.body.NameValueRequestBody;
 import com.dtflys.forest.http.body.ObjectRequestBody;
 import com.dtflys.forest.mapping.MappingTemplate;
 import com.dtflys.forest.multipart.ForestMultipart;
+import com.dtflys.forest.utils.MultipartFileNameUtils;
 import com.dtflys.forest.utils.ReflectUtils;
 import com.dtflys.forest.utils.RequestNameValue;
 import com.dtflys.forest.utils.StringUtils;
@@ -125,7 +126,16 @@ public class OkHttp3BodyBuilder extends AbstractBodyBuilder<Request.Builder> {
         for (ForestMultipart multipart : multiparts) {
             partsCount++;
             final RequestBody fileBody = createFileBody(request, multipart, charset, lifeCycleHandler);
-            bodyBuilder.addFormDataPart(multipart.getName(), multipart.getOriginalFileName(), fileBody);
+            final String fileName = multipart.getOriginalFileName();
+            if (MultipartFileNameUtils.hasNonAscii(fileName)) {
+                // OkHttp only writes filename=, which receivers parsing part headers as
+                // Latin-1 mangle; add the RFC 5987 filename* form they prefer.
+                final Headers headers = Headers.of("Content-Disposition",
+                        MultipartFileNameUtils.contentDisposition(multipart.getName(), fileName));
+                bodyBuilder.addPart(MultipartBody.Part.create(headers, fileBody));
+            } else {
+                bodyBuilder.addFormDataPart(multipart.getName(), fileName, fileBody);
+            }
         }
         // 没有任何 parts 的时候
         // 绕过 okhttp 的空 multipart 错误

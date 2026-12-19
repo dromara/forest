@@ -4061,7 +4061,7 @@ public class ForestRequest<T> extends AbstractVariableScope<ForestRequest<T>> im
                 .setName(name)
                 .setContentType(contentType)
                 .setData(file)
-                .setFileName(file.getName()));
+                .setFileName(StringUtils.isNotBlank(filename) ? filename : file.getName()));
     }
 
     /**
