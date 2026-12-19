@@ -9,6 +9,7 @@ import com.dtflys.forest.http.body.NameValueRequestBody;
 import com.dtflys.forest.http.body.ObjectRequestBody;
 import com.dtflys.forest.mapping.MappingTemplate;
 import com.dtflys.forest.multipart.ForestMultipart;
+import com.dtflys.forest.utils.MultipartFileNameUtils;
 import com.dtflys.forest.utils.StringUtils;
 import org.apache.http.HttpEntity;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
@@ -114,11 +115,21 @@ public class HttpclientBodyBuilder<T extends HttpEntityEnclosingRequestBase> ext
                 }
             }
         }
-        if (needSetMode) {
-            entityBuilder.setCharset(httpCharset);
+        List<ForestMultipart> multiparts = request.getMultiparts();
+        boolean hasNonAsciiFileName = false;
+        for (ForestMultipart multipart : multiparts) {
+            if (MultipartFileNameUtils.hasNonAscii(multipart.getOriginalFileName())) {
+                hasNonAsciiFileName = true;
+                break;
+            }
+        }
+        if (needSetMode || hasNonAsciiFileName) {
+            // RFC6532 mode writes the RFC 5987 filename* form, so a non-ASCII
+            // file name survives receivers that parse part headers as Latin-1.
+            entityBuilder.setCharset(hasNonAsciiFileName && httpCharset == null
+                    ? StandardCharsets.UTF_8 : httpCharset);
             entityBuilder.setMode(HttpMultipartMode.RFC6532);
         }
-        List<ForestMultipart> multiparts = request.getMultiparts();
         for (ForestMultipart multipart : multiparts) {
             String name = multipart.getName();
             String fileName = multipart.getOriginalFileName();
