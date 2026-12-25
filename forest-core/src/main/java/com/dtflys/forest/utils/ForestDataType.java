@@ -27,6 +27,7 @@ package com.dtflys.forest.utils;
 import com.dtflys.forest.exceptions.ForestRuntimeException;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -88,7 +89,7 @@ public class ForestDataType {
         if (StringUtils.isEmpty(name)) {
             throw new ForestRuntimeException("Data type name cannot be empty!");
         }
-        name = name.toLowerCase();
+        name = name.toLowerCase(Locale.ROOT);
         ForestDataType dataType = new ForestDataType(name, hasNameValue);
         if (DATA_TYPES.containsKey(name)) {
             throw new ForestRuntimeException("Data type '" + name + "' has already been existed!" );
@@ -128,7 +129,7 @@ public class ForestDataType {
      * @since 1.5.0-BETA4
      */
     public static ForestDataType findByName(String name) {
-        return DATA_TYPES.get(name.toLowerCase());
+        return DATA_TYPES.get(name.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -142,7 +143,7 @@ public class ForestDataType {
         if (StringUtils.isEmpty(name)) {
             return null;
         }
-        name = name.toLowerCase();
+        name = name.toLowerCase(Locale.ROOT);
         ForestDataType dataType = DATA_TYPES.get(name);
         if (dataType == null) {
             dataType = createDataType(name, null);
