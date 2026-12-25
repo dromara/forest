@@ -2,6 +2,8 @@ package com.dtflys.forest.http;
 
 import com.dtflys.forest.utils.StringUtils;
 
+import java.util.Locale;
+
 import static com.dtflys.forest.mapping.MappingParameter.TARGET_BODY;
 import static com.dtflys.forest.mapping.MappingParameter.TARGET_QUERY;
 
@@ -99,7 +101,7 @@ public enum ForestRequestType {
         if (StringUtils.isEmpty(name)) {
             return false;
         }
-        return this.name.equals(name.toUpperCase());
+        return this.name.equals(name.toUpperCase(Locale.ROOT));
     }
 
     /**
