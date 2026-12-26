@@ -84,6 +84,9 @@ public class ContentType {
         return type;
     }
 
+    public String getSubType() {
+        return subType;
+    }
 
     public String getRawCharset() {
         return rawCharset;
