@@ -24,6 +24,7 @@
 
 package com.dtflys.forest.http;
 
+import cn.hutool.core.lang.ParameterizedTypeImpl;
 import cn.hutool.core.lang.func.Consumer3;
 import com.dtflys.forest.auth.BasicAuth;
 import com.dtflys.forest.auth.ForestAuthenticator;
@@ -5716,6 +5717,17 @@ public class ForestRequest<T> extends AbstractVariableScope<ForestRequest<T>> im
      */
     public <E> List<E> executeAsList() {
         return execute(new TypeReference<List<E>>() {});
+    }
+
+    /**
+     * 执行请求，并将响应内容反序列化为指定元素类型的列表
+     *
+     * @param elementType 列表元素类型
+     * @param <E> 列表元素类型
+     * @return 请求执行响应后返回的列表
+     */
+    public <E> List<E> executeAsList(Class<E> elementType) {
+        return execute(new ParameterizedTypeImpl(new Type[]{elementType}, null, List.class));
     }
 
     /**

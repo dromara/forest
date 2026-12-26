@@ -1947,6 +1947,15 @@ public class TestGenericForestClient extends ForestClientTest {
     }
 
     @Test
+    public void testRequest_get_return_typed_list() {
+        server.enqueue(new MockResponse().setBody("[{\"name\":\"foo\",\"age\":18}]"));
+        List<TestUser> users = Forest.get("http://localhost:{}", server.getPort())
+                .executeAsList(TestUser.class);
+        assertThat(users.get(0).getName()).isEqualTo("foo");
+        assertThat(users.get(0).getAge()).isEqualTo(18);
+    }
+
+    @Test
     public void testRequest_get_return_list_onResponse() {
         server.enqueue(new MockResponse().setBody(EXPECTED));
         List<Integer> result = Forest.get("http://localhost:{}", server.getPort())
